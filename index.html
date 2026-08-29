@@ -1,0 +1,4785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Graphle</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    :root {
+        --bg: #15171c;
+        --panel: #1d2026;
+        --panel2: #22252c;
+        --border: #393d46;
+        --text: #eeeeee;
+        --muted: #999999;
+        --grid: #202329;
+        --grid-major: #30343b;
+        --axis: #bbbbbb;
+        --button: #333842;
+        --button-hover: #464b57;
+        --green: #49d66c;
+        --red: #e34949;
+        --blue: #66b3ff;
+        --obstacle: #3788e6;
+        --ink: #d9e8ff;
+    }
+
+    body.light {
+        --bg: #eeeeee;
+        --panel: #ffffff;
+        --panel2: #f5f5f5;
+        --border: #cccccc;
+        --text: #202020;
+        --muted: #666666;
+        --grid: #e5e5e5;
+        --grid-major: #d2d2d2;
+        --axis: #555555;
+        --button: #dddddd;
+        --button-hover: #cccccc;
+        --green: #20a945;
+        --red: #d93636;
+        --blue: #267bc5;
+        --obstacle: #277dcc;
+        --ink: #316fa8;
+    }
+
+    body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Arial, Helvetica, sans-serif;
+        min-height: 100vh;
+
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+
+        transition:
+            background 0.2s,
+            color 0.2s;
+    }
+
+    header {
+        width: 100%;
+        text-align: center;
+        padding: 18px 10px 10px;
+    }
+
+    header h1 {
+        margin: 0;
+        font-size: 30px;
+    }
+
+    header p {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+    }
+
+    #puzzleMode {
+        margin-top: 8px;
+        font-size: 14px;
+        color: var(--text);
+    }
+
+    #puzzleModeName {
+        font-weight: bold;
+        color: #f0c936;
+    }
+
+    #puzzleModeName.practice {
+        color: #e34949;
+    }
+
+    #game {
+        width: min(1250px, 98vw);
+
+        display: flex;
+        gap: 18px;
+
+        align-items: flex-start;
+        justify-content: center;
+
+        padding: 10px 0 25px;
+    }
+
+    #leftPanel {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+
+        align-items: center;
+
+        min-width: 0;
+    }
+
+    #graphContainer {
+        position: relative;
+
+        background: var(--bg);
+
+        border: 2px solid var(--border);
+        border-radius: 10px;
+
+        overflow: hidden;
+    }
+
+    #graph {
+        display: block;
+        cursor: crosshair;
+
+        max-width: 100%;
+        height: auto;
+    }
+
+    /* ========================================================
+       HUD
+       ======================================================== */
+
+    #hud {
+        width: 100%;
+
+        display: flex;
+        gap: 10px;
+    }
+
+    .hudBox {
+        flex: 1;
+
+        min-width: 0;
+
+        background: var(--panel);
+        border: 1px solid var(--border);
+
+        border-radius: 8px;
+
+        padding: 8px 12px;
+    }
+
+    .hudTitle {
+        color: var(--muted);
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+
+        margin-bottom: 4px;
+    }
+
+    .hudValue {
+        font-size: 15px;
+        font-weight: bold;
+    }
+
+    #inkContainer {
+        width: 100%;
+        height: 12px;
+
+        background: var(--panel2);
+
+        border: 1px solid var(--border);
+        border-radius: 20px;
+
+        overflow: hidden;
+
+        margin-top: 5px;
+    }
+
+    #inkBar {
+        height: 100%;
+        width: 100%;
+
+        background: var(--ink);
+
+        border-radius: 20px;
+
+        transition: width 0.05s linear;
+    }
+
+    /* ========================================================
+       STATUS
+       ======================================================== */
+
+    #status {
+        width: 100%;
+
+        min-height: 44px;
+
+        padding: 10px 14px;
+
+        border-radius: 8px;
+
+        background: var(--panel2);
+        border: 1px solid var(--border);
+
+        text-align: center;
+
+        font-size: 15px;
+    }
+
+    /* ========================================================
+       CONTROLS
+       ======================================================== */
+
+    #controls {
+        width: 100%;
+
+        display: flex;
+
+        justify-content: center;
+
+        gap: 8px;
+
+        flex-wrap: wrap;
+    }
+
+    button {
+        border: none;
+        border-radius: 6px;
+
+        padding: 9px 14px;
+
+        font-size: 14px;
+
+        color: var(--text);
+
+        background: var(--button);
+
+        cursor: pointer;
+
+        transition:
+            background 0.12s,
+            transform 0.05s;
+    }
+
+    button:hover {
+        background: var(--button-hover);
+    }
+
+    button:active {
+        transform: translateY(1px);
+    }
+
+    button:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+    #enterButton {
+        background: #2d7d46;
+        color: white;
+    }
+
+    #enterButton:hover {
+        background: #389956;
+    }
+
+    #newButton {
+        background: #a03b3b;
+        color: white;
+    }
+
+    #newButton:hover {
+        background: #bd4848;
+    }
+
+    /* ========================================================
+       KEYBOARD
+       ======================================================== */
+
+    #keyboard {
+        width: 390px;
+        max-width: 98vw;
+
+        background: var(--panel);
+
+        border: 2px solid var(--border);
+
+        border-radius: 10px;
+
+        padding: 12px;
+    }
+
+    #functionLabel {
+        font-size: 13px;
+        color: var(--muted);
+
+        margin-bottom: 5px;
+    }
+
+    #functionInput {
+        width: 100%;
+        height: 45px;
+
+        background: var(--bg);
+        color: var(--text);
+
+        border: 1px solid var(--border);
+
+        border-radius: 6px;
+
+        padding: 8px 10px;
+
+        font-size: 20px;
+
+        font-family: "Times New Roman", serif;
+
+        outline: none;
+    }
+
+    #functionInput:focus {
+        border-color: var(--blue);
+    }
+
+    .keyboardSection {
+        margin-top: 10px;
+    }
+
+    .sectionTitle {
+        color: var(--muted);
+
+        font-size: 11px;
+
+        text-transform: uppercase;
+        letter-spacing: 1px;
+
+        margin: 7px 0 5px;
+    }
+
+    .keyGrid {
+        display: grid;
+
+        grid-template-columns: repeat(6, 1fr);
+
+        gap: 5px;
+    }
+
+    .key {
+        padding: 10px 3px;
+
+        min-height: 38px;
+
+        font-size: 15px;
+
+        background: var(--button);
+
+        user-select: none;
+    }
+
+    .key:hover {
+        background: var(--button-hover);
+    }
+
+    .key.function {
+        font-size: 13px;
+    }
+
+    .key.operator {
+        background: var(--button);
+    }
+
+    .key.constant {
+        background: #45404f;
+    }
+
+    .key.special {
+        background: #4a3e3e;
+    }
+
+    #instructions {
+        margin-top: 10px;
+
+        color: var(--muted);
+
+        font-size: 12px;
+
+        line-height: 1.45;
+    }
+
+    
+
+    /* ========================================================
+       THEME SWITCH
+       ======================================================== */
+
+    #themeSwitch {
+        position: fixed;
+
+        right: 16px;
+        bottom: 16px;
+
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        padding: 8px 12px;
+
+        background: var(--panel);
+
+        border: 1px solid var(--border);
+
+        border-radius: 20px;
+
+        font-size: 12px;
+
+        color: var(--text);
+
+        box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+    }
+
+    #themeToggle {
+        width: 42px;
+        height: 22px;
+
+        padding: 0;
+
+        border-radius: 20px;
+
+        position: relative;
+
+        background: #777;
+
+        flex-shrink: 0;
+    }
+
+    #themeToggle::after {
+        content: "";
+
+        position: absolute;
+
+        width: 16px;
+        height: 16px;
+
+        top: 3px;
+        left: 3px;
+
+        border-radius: 50%;
+
+        background: white;
+
+        transition: left 0.15s;
+    }
+
+    body.light #themeToggle {
+        background: #d0a928;
+    }
+
+    body.light #themeToggle::after {
+        left: 23px;
+    }
+
+    @media (max-width: 850px) {
+
+        #game {
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #keyboard {
+            width: min(700px, 98vw);
+        }
+
+        #themeSwitch {
+            position: fixed;
+            bottom: 8px;
+            right: 8px;
+        }
+    }
+
+    /* ========================================================
+   WIN MODAL
+   ======================================================== */
+
+.modalOverlay {
+    position: fixed;
+
+    inset: 0;
+
+    background: rgba(0, 0, 0, 0.65);
+
+    display: none;
+
+    align-items: center;
+    justify-content: center;
+
+    z-index: 1000;
+
+    padding: 20px;
+}
+
+.modalOverlay.visible {
+    display: flex;
+}
+
+.winModal {
+    width: min(430px, 95vw);
+
+    background: var(--panel);
+
+    border: 2px solid var(--border);
+
+    border-radius: 14px;
+
+    padding: 28px;
+
+    text-align: center;
+
+    box-shadow:
+        0 15px 50px rgba(0, 0, 0, 0.35);
+
+    animation: modalAppear 0.2s ease-out;
+}
+
+@keyframes modalAppear {
+
+    from {
+        opacity: 0;
+        transform: scale(0.92);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.winTitle {
+    font-size: 32px;
+    font-weight: bold;
+
+    margin-bottom: 6px;
+}
+
+.winSubtitle {
+    color: var(--muted);
+
+    font-size: 14px;
+
+    margin-bottom: 24px;
+}
+
+.winStats {
+    display: flex;
+
+    gap: 12px;
+
+    margin-bottom: 24px;
+}
+
+.winStat {
+    flex: 1;
+
+    background: var(--panel2);
+
+    border: 1px solid var(--border);
+
+    border-radius: 9px;
+
+    padding: 14px;
+}
+
+.winStatLabel {
+    color: var(--muted);
+
+    font-size: 11px;
+
+    text-transform: uppercase;
+
+    letter-spacing: 1px;
+
+    margin-bottom: 5px;
+}
+
+.winStatValue {
+    font-size: 24px;
+
+    font-weight: bold;
+}
+
+.winButtons {
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 8px;
+}
+
+.winButtons button {
+    width: 100%;
+
+    padding: 11px;
+}
+
+#shareButton {
+    background: #3578b8;
+    color: white;
+}
+
+#shareButton:hover {
+    background: #428bcf;
+}
+
+.shareMessage {
+    min-height: 18px;
+
+    margin-top: 12px;
+
+    color: var(--muted);
+
+    font-size: 12px;
+}
+
+/* ============================================================
+   HELP BUTTON
+   ============================================================ */
+
+   #helpButton {
+    position: fixed;
+
+    bottom: 15px;
+    left: 15px;
+
+    width: 46px;
+    height: 46px;
+
+    border-radius: 50%;
+    border: 2px solid white;
+
+    background: #3F001F;
+    color: var(--text);
+
+    font-size: 24px;
+    font-weight: bold;
+
+    cursor: pointer;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    z-index: 1000;
+}
+
+#helpButton:hover {
+filter: brightness(1.15);
+}
+
+
+/* ============================================================
+HELP MODAL
+============================================================ */
+
+.helpModalOverlay {
+
+display: none;
+
+position: fixed;
+
+inset: 0;
+
+background: rgba(0, 0, 0, 0.55);
+
+align-items: center;
+justify-content: center;
+
+z-index: 2000;
+}
+
+.helpModalOverlay.visible {
+    display: flex;
+}
+
+.helpModal {
+    position: relative;
+
+    width: 540px;
+    max-width: calc(100vw - 40px);
+
+    padding: 25px;
+
+    border-radius: 12px;
+    border: 2px solid white;
+
+    background: var(--panel);
+    color: var(--text);
+
+    text-align: center;
+
+    box-shadow:
+        0 10px 30px
+        rgba(0, 0, 0, 0.35);
+}
+
+.helpModal h2 {
+margin-top: 0;
+margin-bottom: 15px;
+}
+
+.helpModal p {
+    line-height: 1.5;
+    font-size: 13px;
+}
+
+.closeHelpButton {
+
+position: absolute;
+
+top: 8px;
+right: 10px;
+
+border: none;
+background: transparent;
+
+color: var(--text);
+
+font-size: 25px;
+
+cursor: pointer;
+}
+
+#discordLink {
+
+display: inline-block;
+
+margin-top: 10px auto 0;
+
+padding: 8px 14px;
+
+border-radius: 6px;
+
+background: #5865F2;
+
+color: white;
+
+text-decoration: none;
+}
+
+#discordLink:hover {
+filter: brightness(1.15);
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1 id="gameTitle">Graphle #1</h1>
+
+    <p>
+        Start at the green point, avoid the blue obstacles,
+        and reach the red target.
+    </p>
+
+    <div id="puzzleMode">
+        You are playing the
+        <span id="puzzleModeName">Daily Puzzle</span>
+    </div>
+</header>
+
+
+<div id="game">
+
+    <!-- ====================================================
+         GRAPH
+         ==================================================== -->
+
+    <div id="leftPanel">
+
+        <div id="graphContainer">
+
+            <canvas
+                id="graph"
+                width="780"
+                height="520">
+            </canvas>
+
+        </div>
+
+
+        <!-- =================================================
+             HUD
+             ================================================= -->
+
+        <div id="hud">
+
+            <div class="hudBox">
+
+                <div class="hudTitle">
+                    Ink
+                </div>
+
+                <div class="hudValue">
+                    <span id="inkText">100.0</span>
+                    / 100
+                </div>
+
+                <div id="inkContainer">
+                    <div id="inkBar"></div>
+                </div>
+
+            </div>
+
+
+            <div class="hudBox">
+
+                <div class="hudTitle">
+                    Functions Drawn
+                </div>
+
+                <div class="hudValue">
+                    <span id="functionsDrawn">0</span>
+                </div>
+
+            </div>
+
+
+            <div class="hudBox">
+
+                <div class="hudTitle">
+                    Lifetime Targets Hit
+                </div>
+
+                <div class="hudValue">
+                    <span id="score">0</span>
+                </div>
+
+            </div>
+
+
+
+        </div>
+
+
+        <div id="status">
+            Enter a function and press Enter to draw it!
+        </div>
+
+
+        <div id="controls">
+
+            <button id="enterButton">
+                Enter / Draw
+            </button>
+
+            <button id="clearButton">
+                Clear
+            </button>
+
+            <button id="undoButton">
+                Undo
+            </button>
+
+            <button id="newButton">
+                New Challenge
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- ====================================================
+         MATHEMATICAL KEYBOARD
+         ==================================================== -->
+
+    <div id="keyboard">
+
+        <div id="functionLabel">
+            f(x) =
+        </div>
+
+        <input
+            id="functionInput"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+        >
+
+
+        <!-- =================================================
+             NUMBERS
+             ================================================= -->
+
+        <div class="keyboardSection">
+
+            <div class="sectionTitle">
+                Numbers & Operators
+            </div>
+
+            <div class="keyGrid">
+
+                <button class="key" data-value="7">7</button>
+                <button class="key" data-value="8">8</button>
+                <button class="key" data-value="9">9</button>
+
+                <button class="key operator" data-value="/">
+                    ÷
+                </button>
+
+                <button class="key operator" data-value="^">
+                    xʸ
+                </button>
+
+                <button
+                    class="key special"
+                    data-action="backspace">
+                    ⌫
+                </button>
+
+
+                <button class="key" data-value="4">4</button>
+                <button class="key" data-value="5">5</button>
+                <button class="key" data-value="6">6</button>
+
+                <button class="key operator" data-value="*">
+                    ×
+                </button>
+
+                <button class="key operator" data-value="(">
+                    (
+                </button>
+
+                <button class="key operator" data-value=")">
+                    )
+                </button>
+
+
+                <button class="key" data-value="1">1</button>
+                <button class="key" data-value="2">2</button>
+                <button class="key" data-value="3">3</button>
+
+                <button class="key operator" data-value="-">
+                    −
+                </button>
+
+                <button class="key operator" data-value=".">
+                    .
+                </button>
+
+                <button
+                    class="key special"
+                    data-action="clear">
+                    C
+                </button>
+
+
+                <button class="key" data-value="0">
+                    0
+                </button>
+
+                <button class="key" data-value="x">
+                    x
+                </button>
+
+                <button class="key operator" data-value="+">
+                    +
+                </button>
+
+                <button class="key constant" data-value="pi">
+                    π
+                </button>
+
+                <button class="key constant" data-value="e">
+                    e
+                </button>
+
+                <button
+                    class="key special"
+                    data-action="enter">
+                    ↵
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             TRIG
+             ================================================= -->
+
+        <div class="keyboardSection">
+
+            <div class="sectionTitle">
+                Trigonometry
+            </div>
+
+            <div class="keyGrid">
+
+                <button
+                    class="key function"
+                    data-value="sin(">
+                    sin
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="cos(">
+                    cos
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="tan(">
+                    tan
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="asin(">
+                    sin⁻¹
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="acos(">
+                    cos⁻¹
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="atan(">
+                    tan⁻¹
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             ROOTS
+             ================================================= -->
+
+        <div class="keyboardSection">
+
+            <div class="sectionTitle">
+                Powers & Roots
+            </div>
+
+            <div class="keyGrid">
+
+                <button
+                    class="key function"
+                    data-value="sqrt(">
+                    √
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="cbrt(">
+                    ∛
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="abs(">
+                    |x|
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="exp(">
+                    eˣ
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="ln(">
+                    ln
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="log(">
+                    log
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             OTHER FUNCTIONS
+             ================================================= -->
+
+        <div class="keyboardSection">
+
+            <div class="sectionTitle">
+                Other Functions
+            </div>
+
+            <div class="keyGrid">
+
+                <button
+                    class="key function"
+                    data-value="floor(">
+                    floor
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="ceil(">
+                    ceil
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="round(">
+                    round
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="sign(">
+                    sgn
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="max(">
+                    max
+                </button>
+
+                <button
+                    class="key function"
+                    data-value="min(">
+                    min
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             CONSTANTS
+             ================================================= -->
+
+        <div class="keyboardSection">
+
+            <div class="sectionTitle">
+                Constants & Symbols
+            </div>
+
+            <div class="keyGrid">
+
+                <button
+                    class="key constant"
+                    data-value="pi">
+                    π
+                </button>
+
+                <button
+                    class="key constant"
+                    data-value="e">
+                    e
+                </button>
+
+                <button
+                    class="key"
+                    data-value=",">
+                    ,
+                </button>
+
+                <button
+                    class="key operator"
+                    data-value="^2">
+                    ²
+                </button>
+
+                <button
+                    class="key operator"
+                    data-value="^3">
+                    ³
+                </button>
+
+                <button
+                    class="key operator"
+                    data-value="-">
+                    −
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <div id="instructions">
+
+            <strong>Examples:</strong><br>
+
+            x^2<br>
+            sin(x)<br>
+            2*x+3<br>
+            sqrt(x+20)<br>
+            5*sin(x/2)+2<br><br>
+
+            Press <strong>Enter</strong> to begin drawing.
+            The curve cannot be longer than 100 units of ink.
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ========================================================
+     THEME SWITCH
+     ======================================================== -->
+
+<div id="themeSwitch">
+
+    <span id="themeLabel">
+        Dark mode
+    </span>
+
+    <button id="themeToggle"></button>
+
+</div>
+
+
+<!-- ========================================================
+     DAILY WIN MODAL
+     ======================================================== -->
+
+<div id="winModal" class="modalOverlay">
+
+    <div class="winModal">
+
+        <div class="winTitle">
+            🎯 You Win!
+        </div>
+
+        <div class="winSubtitle">
+            You reached today's target.
+        </div>
+
+        <div class="winStats">
+
+            <div class="winStat">
+                <div class="winStatLabel">
+                    Functions Drawn
+                </div>
+
+                <div
+                    class="winStatValue"
+                    id="winFunctionsDrawn">
+                    0
+                </div>
+            </div>
+
+            <div class="winStat">
+                <div class="winStatLabel">
+                    Current Streak
+                </div>
+
+                <div
+                    class="winStatValue"
+                    id="winStreak">
+                    0 days
+                </div>
+            </div>
+
+        </div>
+
+        <div class="winButtons">
+
+            <button id="viewGraphButton">
+                View Graph
+            </button>
+
+            <button id="practiceButton">
+                Practice Puzzle
+            </button>
+
+            <button id="shareButton">
+                Share Results
+            </button>
+
+        </div>
+
+        <div
+            id="shareMessage"
+            class="shareMessage">
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ========================================================
+     HELP BUTTON
+     ======================================================== -->
+
+     <button id="helpButton" aria-label="Help">
+        ?
+    </button>
+    
+    
+    <!-- ========================================================
+         HELP MODAL
+         ======================================================== -->
+    
+    <div id="helpModal" class="helpModalOverlay">
+    
+        <div class="helpModal">
+    
+            <button
+                id="closeHelpButton"
+                class="closeHelpButton"
+                aria-label="Close help">
+                ×
+            </button>
+    
+            <h2>How to Play</h2>
+    
+            <p>
+                Start by entering a function into the bar at the top. When you press Enter, or click the green button at the bottom, your function will be drawn starting from the green point at the origin.
+            </p>
+    
+            <p>
+                Your goal is to reach the red target in as few attempts as possible, while avoiding all the blue obstacles.
+            </p>
+    
+            <p>
+                Each function can only use 100 units of ink to prevent players from doing things like graph-filling curves or the like. Try to challenge yourself by using as little ink as possible!
+            </p>
+    
+            <p>
+                Each time you complete a puzzle, you build your streak by one day. A new puzzle will be available each night at midnight hopefully in your time zone if I did it correctly. After completing a puzzle, feel free to copy your results to clipboard and share them with your friends!
+            </p>
+
+            <p>
+                Also, you can play as many practice games as you want to refine your Graphle skills. These will not affect your streak, but they will increase your Lifetime Targets Hit stat for bragging rights.
+            </p>
+
+            <p>
+                If you have any questions, concerns, suggestions, or bugs, please let me know via the Discord link below! Have a great time playing!
+            </p>
+
+            <p>
+                Made with love by Procyon :3
+            </p>
+    
+            <a
+                id="discordLink"
+                href="https://discord.gg/zFfb5vhusJ"
+                target="_blank"
+                rel="noopener noreferrer">
+                Join the Discord!
+            </a>
+    
+        </div>
+    
+    </div>
+
+<script>
+
+/* ============================================================
+   CANVAS
+   ============================================================ */
+
+const canvas =
+    document.getElementById("graph");
+
+const ctx =
+    canvas.getContext("2d");
+
+const WIDTH =
+    canvas.width;
+
+const HEIGHT =
+    canvas.height;
+
+
+/* ============================================================
+   GRAPH BOUNDS
+   ============================================================ */
+
+const X_MIN = -10;
+const X_MAX = 50;
+
+const Y_MIN = -20;
+const Y_MAX = 20;
+
+const padding = 35;
+
+
+/* ============================================================
+   GAME CONSTANTS
+   ============================================================ */
+
+const MAX_INK = 100;
+
+/*
+   Temporary daily reset test.
+   Set to true to simulate a new day once on page load.
+   Set back to false when finished testing.
+*/
+
+const TEST_DAILY_RESET = false;
+const RESET_DAILY_PUZZLE_TO_ONE = false;
+
+/*
+   Drawing speed in graph units per second.
+
+   This is deliberately independent of frame rate.
+*/
+
+const DRAW_SPEED = 24;
+
+/*
+   Maximum x-coordinate reached by the drawing.
+*/
+
+const DRAW_X_MAX = 50;
+
+/*
+   Number of blue obstacles.
+*/
+
+const OBSTACLE_COUNT = 10;
+
+/*
+   Radius of blue obstacles in graph units.
+*/
+
+const OBSTACLE_RADIUS = 2;
+
+
+/* ============================================================
+   GAME STATE
+   ============================================================ */
+
+let startPoint = null;
+let targetPoint = null;
+
+let obstacles = [];
+
+let currentFunction = null;
+
+/*
+   The animation state.
+*/
+
+let drawing = false;
+
+let animationId = null;
+
+let drawnPath = [];
+
+let inkRemaining = MAX_INK;
+
+let functionsDrawn = 0;
+let targetsHit = Number(
+    localStorage.getItem(
+        "functionHunterLifetimeTargetsHit"
+    ) ??
+    localStorage.getItem(
+        "functionHunterTargetsHit-daily"
+    ) ??
+    0
+);
+
+let challengeSolved = false;
+
+
+/*
+   Used to prevent a completed challenge from being
+   immediately retriggered.
+*/
+
+let challengeLocked = false;
+
+/*
+   Daily puzzle information.
+*/
+
+let isPracticePuzzle = false;
+
+let dailyDate = getTodayString();
+
+/*
+   Daily puzzle number.
+
+   Each number corresponds to one deterministic puzzle.
+   The number increases by 1 whenever a new day begins.
+*/
+
+let dailyPuzzleNumber = Number(
+    localStorage.getItem(
+        "functionHunterDailyPuzzleNumber"
+    ) || 1
+);
+
+let dailyCompleted = false;
+
+let testDailyResetTriggered = false;
+
+
+let currentStreak = 0;
+
+/* ============================================================
+   DOM ELEMENTS
+   ============================================================ */
+
+const input =
+    document.getElementById("functionInput");
+
+const statusBox =
+    document.getElementById("status");
+
+const inkBar =
+    document.getElementById("inkBar");
+
+const inkText =
+    document.getElementById("inkText");
+
+const functionsDrawnDisplay =
+    document.getElementById("functionsDrawn");
+
+const scoreDisplay =
+    document.getElementById("score");
+
+const enterButton =
+    document.getElementById("enterButton");
+
+const clearButton =
+    document.getElementById("clearButton");
+
+const undoButton =
+    document.getElementById("undoButton");
+
+const newButton =
+    document.getElementById("newButton");
+
+const themeToggle =
+    document.getElementById("themeToggle");
+
+const themeLabel =
+    document.getElementById("themeLabel");
+
+const helpButton =
+    document.getElementById("helpButton");
+
+const helpModal =
+    document.getElementById("helpModal");
+
+const closeHelpButton =
+    document.getElementById("closeHelpButton");
+
+const puzzleModeName =
+    document.getElementById("puzzleModeName");
+
+const gameTitle =
+    document.getElementById("gameTitle");
+
+/* ============================================================
+   DAILY DATE
+   ============================================================ */
+
+/*
+   Uses the player's local calendar date.
+
+   This means the puzzle changes at midnight according
+   to the player's own timezone.
+*/
+
+function getTodayString() {
+
+const now = new Date();
+
+const year =
+    now.getFullYear();
+
+const month =
+    String(
+        now.getMonth() + 1
+    ).padStart(2, "0");
+
+const day =
+    String(
+        now.getDate()
+    ).padStart(2, "0");
+
+return `${year}-${month}-${day}`;
+}
+
+
+/* ============================================================
+DAILY PUZZLE SEED
+============================================================ */
+
+function stringToSeed(string) {
+
+let hash = 2166136261;
+
+for (let i = 0; i < string.length; i++) {
+
+    hash ^= string.charCodeAt(i);
+
+    hash =
+        Math.imul(
+            hash,
+            16777619
+        );
+}
+
+return hash >>> 0;
+}
+
+
+/*
+Seeded random-number generator.
+
+Unlike Math.random(), this always produces the
+same sequence for the same seed.
+*/
+
+function seededRandom(seed) {
+
+let value = seed >>> 0;
+
+return function() {
+
+    value += 0x6D2B79F5;
+
+    let t = value;
+
+    t =
+        Math.imul(
+            t ^ (t >>> 15),
+            t | 1
+        );
+
+    t ^=
+        t +
+        Math.imul(
+            t ^ (t >>> 7),
+            t | 61
+        );
+
+    return (
+        (t ^ (t >>> 14)) >>> 0
+    ) / 4294967296;
+};
+}
+
+/* ============================================================
+   RANDOM NUMBER
+   ============================================================ */
+
+function randomNumber(min, max) {
+
+    return Math.random() *
+        (max - min) +
+        min;
+}
+
+function randomNumberUsing(random, min, max) {
+
+return random() *
+    (max - min) +
+    min;
+}
+
+/* ============================================================
+   PUZZLE MODE DISPLAY
+   ============================================================ */
+
+function updatePuzzleModeDisplay() {
+
+    gameTitle.textContent =
+        "Graphle #" +
+        dailyPuzzleNumber;
+
+    if (isPracticePuzzle) {
+
+        puzzleModeName.textContent =
+            "Practice Puzzle";
+
+        puzzleModeName.classList.add(
+            "practice"
+        );
+
+    } else {
+
+        puzzleModeName.textContent =
+            "Daily Puzzle";
+
+        puzzleModeName.classList.remove(
+            "practice"
+        );
+    }
+}
+
+if (RESET_DAILY_PUZZLE_TO_ONE) {
+
+// Reset the in-memory daily puzzle number
+dailyPuzzleNumber = 1;
+
+// Make the current daily puzzle appear to be a new puzzle
+dailyDate = "";
+
+dailyCompleted = false;
+
+// Clear the saved completed function
+localStorage.removeItem(
+    "functionHunterDailyFunction"
+);
+
+// Save the reset puzzle number
+localStorage.setItem(
+    "functionHunterDailyPuzzleNumber",
+    "1"
+);
+
+// Save an empty daily date so the puzzle is regenerated
+localStorage.setItem(
+    "functionHunterDailyDate",
+    ""
+);
+
+// Make sure the completion state is cleared
+localStorage.setItem(
+    "functionHunterDailyCompleted",
+    "false"
+);
+
+// Generate Daily Puzzle #1 immediately
+createChallenge(false, true);
+}
+
+/* ============================================================
+   DAILY PROGRESS
+   ============================================================ */
+
+   function loadDailyProgress() {
+
+const savedDate =
+    localStorage.getItem(
+        "functionHunterDailyDate"
+    );
+
+const savedCompleted =
+    localStorage.getItem(
+        "functionHunterDailyCompleted"
+    );
+
+const savedStreak =
+    localStorage.getItem(
+        "functionHunterStreak"
+    );
+
+
+/*
+   If this is the first time the daily system is being used,
+   start at puzzle number 1.
+*/
+
+if (!savedDate) {
+
+    dailyDate = getTodayString();
+
+    dailyCompleted = false;
+
+} else if (savedDate !== dailyDate) {
+
+    /*
+       A new calendar day has arrived while the page was closed.
+       Advance to the next numbered puzzle.
+    */
+
+    dailyPuzzleNumber++;
+
+    dailyCompleted = false;
+
+    /*
+       A new daily puzzle starts with fresh puzzle stats.
+    */
+
+    functionsDrawn = 0;
+
+    localStorage.setItem(
+        "functionHunterFunctionsDrawn-daily",
+        "0"
+    );
+
+    localStorage.removeItem(
+        "functionHunterDailyFunction"
+    );
+
+} else {
+
+    dailyCompleted =
+        savedCompleted === "true";
+}
+
+
+localStorage.setItem(
+    "functionHunterDailyDate",
+    dailyDate
+);
+
+localStorage.setItem(
+    "functionHunterDailyPuzzleNumber",
+    String(dailyPuzzleNumber)
+);
+
+localStorage.setItem(
+    "functionHunterDailyCompleted",
+    String(dailyCompleted)
+);
+
+
+currentStreak =
+    Number(
+        savedStreak || 0
+    );
+
+}
+
+
+/* ============================================================
+   PUZZLE STATS PERSISTENCE
+   ============================================================ */
+
+function getPuzzleStatsKey(name) {
+
+    const mode =
+        isPracticePuzzle
+            ? "practice"
+            : "daily";
+
+    return `functionHunter${name}-${mode}`;
+}
+
+
+function savePuzzleStats() {
+
+    localStorage.setItem(
+        getPuzzleStatsKey("FunctionsDrawn"),
+        String(functionsDrawn)
+    );
+
+    localStorage.setItem(
+        "functionHunterLifetimeTargetsHit",
+        String(targetsHit)
+    );
+}
+
+
+function loadPuzzleStats() {
+
+    functionsDrawn = Number(
+        localStorage.getItem(
+            getPuzzleStatsKey("FunctionsDrawn")
+        ) || 0
+    );
+
+    targetsHit = Number(
+        localStorage.getItem(
+            "functionHunterLifetimeTargetsHit"
+        ) ??
+        localStorage.getItem(
+            "functionHunterTargetsHit-daily"
+        ) ??
+        0
+    );
+
+    functionsDrawnDisplay.textContent =
+        functionsDrawn;
+
+    scoreDisplay.textContent =
+        targetsHit;
+}
+
+
+function resetPuzzleStats() {
+
+    functionsDrawn = 0;
+
+    functionsDrawnDisplay.textContent =
+        "0";
+
+    savePuzzleStats();
+}
+
+
+/* ============================================================
+COMPLETE DAILY PUZZLE
+============================================================ */
+
+function completeDailyPuzzle() {
+
+/*
+   Practice puzzles never affect the streak.
+*/
+
+if (isPracticePuzzle) {
+    return;
+}
+
+
+/*
+   Prevent counting the same win twice.
+*/
+
+if (dailyCompleted) {
+    return;
+}
+
+
+dailyCompleted = true;
+
+
+/*
+   Determine whether yesterday was completed.
+
+   If not, the streak starts over at 1.
+*/
+
+const yesterday =
+    new Date();
+
+yesterday.setDate(
+    yesterday.getDate() - 1
+);
+
+
+const yesterdayString =
+    yesterday
+        .getFullYear() +
+    "-" +
+    String(
+        yesterday.getMonth() + 1
+    ).padStart(2, "0") +
+    "-" +
+    String(
+        yesterday.getDate()
+    ).padStart(2, "0");
+
+
+const previousDate =
+    localStorage.getItem(
+        "functionHunterPreviousCompletedDate"
+    );
+
+
+if (
+    previousDate === yesterdayString
+) {
+
+    currentStreak++;
+
+} else {
+
+    currentStreak = 1;
+}
+
+
+localStorage.setItem(
+    "functionHunterDailyDate",
+    dailyDate
+);
+
+localStorage.setItem(
+    "functionHunterDailyCompleted",
+    "true"
+);
+
+localStorage.setItem(
+    "functionHunterStreak",
+    String(currentStreak)
+);
+
+localStorage.setItem(
+    "functionHunterPreviousCompletedDate",
+    dailyDate
+);
+}
+
+/* ============================================================
+   GRAPH → CANVAS
+   ============================================================ */
+
+function graphToCanvas(x, y) {
+
+    const px =
+        padding +
+        ((x - X_MIN) /
+        (X_MAX - X_MIN)) *
+        (WIDTH - 2 * padding);
+
+    const py =
+        HEIGHT -
+        padding -
+        ((y - Y_MIN) /
+        (Y_MAX - Y_MIN)) *
+        (HEIGHT - 2 * padding);
+
+    return {
+        x: px,
+        y: py
+    };
+}
+
+
+/* ============================================================
+   CANVAS → GRAPH
+   ============================================================ */
+
+function canvasToGraph(px, py) {
+
+    const x =
+        X_MIN +
+        ((px - padding) /
+        (WIDTH - 2 * padding)) *
+        (X_MAX - X_MIN);
+
+    const y =
+        Y_MIN +
+        ((HEIGHT - padding - py) /
+        (HEIGHT - 2 * padding)) *
+        (Y_MAX - Y_MIN);
+
+    return {
+        x,
+        y
+    };
+}
+
+
+/* ============================================================
+   DISTANCE
+   ============================================================ */
+
+function distance(a, b) {
+
+    return Math.hypot(
+        a.x - b.x,
+        a.y - b.y
+    );
+}
+
+
+/* ============================================================
+   CREATE CHALLENGE
+   ============================================================ */
+
+   function createChallenge(
+    practice = false,
+    resetStats = true
+) {
+
+stopDrawing();
+
+challengeSolved = false;
+challengeLocked = false;
+
+isPracticePuzzle = practice;
+
+updatePuzzleModeDisplay();
+
+if (resetStats) {
+    resetPuzzleStats();
+}
+
+drawnPath = [];
+
+inkRemaining = MAX_INK;
+
+    /*
+       Create the puzzle.
+
+       Daily puzzles use the daily puzzle number as their seed,
+       so every player gets the same puzzle for that number.
+
+       Practice puzzles use Math.random() instead.
+    */
+
+    let random;
+
+    if (practice) {
+
+        random = Math.random;
+
+    } else {
+
+        random =
+            seededRandom(
+                stringToSeed(
+                    "FunctionHunter-Puzzle-" +
+                    dailyPuzzleNumber
+                )
+            );
+    }
+
+
+    /*
+       Green starting point.
+    */
+
+    startPoint = {
+        x: 0,
+        y: 0
+    };
+
+
+    /*
+       Target.
+    */
+
+    targetPoint = {
+        x: 40,
+
+        y: randomNumberUsing(
+            random,
+            -15,
+            15
+        )
+    };
+
+
+    /*
+       Make sure the target isn't too close.
+    */
+
+    while (
+        distance(
+            startPoint,
+            targetPoint
+        ) < 8
+    ) {
+
+        targetPoint = {
+            x: 40,
+
+            y: randomNumberUsing(
+                random,
+                -15,
+                15
+            )
+        };
+    }
+
+
+    /*
+       Create the ten obstacles.
+    */
+
+    obstacles = [];
+
+    for (
+        let i = 0;
+        i < OBSTACLE_COUNT;
+        i++
+    ) {
+
+        let obstacle;
+
+        let valid = false;
+
+        while (!valid) {
+
+            obstacle = {
+                x: randomNumberUsing(
+                    random,
+                    5,
+                    35
+                ),
+
+                y: randomNumberUsing(
+                    random,
+                    -15,
+                    15
+                )
+            };
+
+            valid = true;
+
+
+            /*
+               Keep obstacles away from start.
+            */
+
+            if (
+                distance(
+                    obstacle,
+                    startPoint
+                ) < OBSTACLE_RADIUS + 2
+            ) {
+
+                valid = false;
+            }
+
+
+            /*
+               Keep obstacles away from target.
+            */
+
+            if (
+                distance(
+                    obstacle,
+                    targetPoint
+                ) < OBSTACLE_RADIUS + 2
+            ) {
+
+                valid = false;
+            }
+
+
+            /*
+               Don't overlap another obstacle.
+            */
+
+            for (const other of obstacles) {
+
+                if (
+                    distance(
+                        obstacle,
+                        other
+                    ) < OBSTACLE_RADIUS * 2
+                ) {
+
+                    valid = false;
+
+                    break;
+                }
+            }
+        }
+
+        obstacles.push(obstacle);
+    }
+
+
+/*
+   Guarantee that at least one obstacle center
+   lies directly on the line from the start
+   to the target, while preventing overlap.
+*/
+
+const targetSlope =
+    targetPoint.y / targetPoint.x;
+
+let forcedX;
+let forcedY;
+
+do {
+
+    forcedX =
+        randomNumberUsing(
+            random,
+            10,
+            30
+        );
+
+    forcedY =
+        targetSlope * forcedX;
+
+} while (
+    obstacles.some(obstacle =>
+        distance(
+            {
+                x: forcedX,
+                y: forcedY
+            },
+            obstacle
+        ) < 4
+    )
+);
+
+obstacles[0] = {
+    x: forcedX,
+    y: forcedY
+};
+
+    input.value = "";
+
+    updateInkDisplay();
+
+    draw();
+
+    /*
+       Reset input and display.
+    */
+
+    input.value = "";
+
+    updateInkDisplay();
+
+    statusBox.textContent =
+        "New challenge! Enter a function and press Enter.";
+
+    draw();
+}
+
+
+/* ============================================================
+   DRAW GRID
+   ============================================================ */
+
+function drawGrid() {
+
+    ctx.clearRect(
+        0,
+        0,
+        WIDTH,
+        HEIGHT
+    );
+
+
+    /*
+       Background.
+    */
+
+    const styles =
+        getComputedStyle(document.body);
+
+    ctx.fillStyle =
+        styles.getPropertyValue("--bg");
+
+    ctx.fillRect(
+        0,
+        0,
+        WIDTH,
+        HEIGHT
+    );
+
+
+    /*
+       Grid lines.
+    */
+
+    for (
+        let x = X_MIN;
+        x <= X_MAX;
+        x++
+    ) {
+
+        const p =
+            graphToCanvas(x, 0);
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            p.x,
+            padding
+        );
+
+        ctx.lineTo(
+            p.x,
+            HEIGHT - padding
+        );
+
+
+        if (x === 0) {
+
+            ctx.strokeStyle =
+                styles.getPropertyValue("--axis");
+
+            ctx.lineWidth = 2;
+
+        } else {
+
+            ctx.strokeStyle =
+                x % 5 === 0
+                    ? styles.getPropertyValue("--grid-major")
+                    : styles.getPropertyValue("--grid");
+
+            ctx.lineWidth = 1;
+        }
+
+        ctx.stroke();
+    }
+
+
+    for (
+        let y = Y_MIN;
+        y <= Y_MAX;
+        y++
+    ) {
+
+        const p =
+            graphToCanvas(0, y);
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            padding,
+            p.y
+        );
+
+        ctx.lineTo(
+            WIDTH - padding,
+            p.y
+        );
+
+
+        if (y === 0) {
+
+            ctx.strokeStyle =
+                styles.getPropertyValue("--axis");
+
+            ctx.lineWidth = 2;
+
+        } else {
+
+            ctx.strokeStyle =
+                y % 5 === 0
+                    ? styles.getPropertyValue("--grid-major")
+                    : styles.getPropertyValue("--grid");
+
+            ctx.lineWidth = 1;
+        }
+
+        ctx.stroke();
+    }
+
+
+    /*
+       Axis numbers.
+    */
+
+    ctx.fillStyle =
+        styles.getPropertyValue("--muted");
+
+    ctx.font =
+        "12px Arial";
+
+
+    for (
+        let x = -10;
+        x <= 50;
+        x += 5
+    ) {
+
+        if (x === 0) continue;
+
+        const p =
+            graphToCanvas(x, 0);
+
+        ctx.fillText(
+            x,
+            p.x - 8,
+            p.y + 17
+        );
+    }
+
+
+    for (
+        let y = -20;
+        y <= 20;
+        y += 5
+    ) {
+
+        if (y === 0) continue;
+
+        const p =
+            graphToCanvas(0, y);
+
+        ctx.fillText(
+            y,
+            p.x + 6,
+            p.y + 4
+        );
+    }
+
+
+    /*
+       Axis labels.
+    */
+
+    const origin =
+        graphToCanvas(0, 0);
+
+    ctx.font =
+        "bold 13px Arial";
+
+    ctx.fillText(
+        "x",
+        WIDTH - padding + 8,
+        origin.y + 4
+    );
+
+    ctx.fillText(
+        "y",
+        origin.x + 7,
+        padding - 8
+    );
+}
+
+
+/* ============================================================
+   DRAW OBSTACLES
+   ============================================================ */
+
+   function drawObstacles() {
+
+const styles =
+    getComputedStyle(document.body);
+
+for (const obstacle of obstacles) {
+
+    const p =
+        graphToCanvas(
+            obstacle.x,
+            obstacle.y
+        );
+
+
+    /*
+       Blue obstacle with white border.
+    */
+
+    ctx.beginPath();
+
+    ctx.arc(
+        p.x,
+        p.y,
+        OBSTACLE_RADIUS *
+        (WIDTH - 2 * padding) /
+        (X_MAX - X_MIN),
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fillStyle =
+        styles.getPropertyValue("--obstacle");
+
+    ctx.fill();
+
+    ctx.strokeStyle =
+        "#ffffff";
+
+    ctx.lineWidth =
+        2;
+
+    ctx.stroke();
+}
+}
+
+/* ============================================================
+   DRAW START
+   ============================================================ */
+
+function drawStartPoint() {
+
+    if (!startPoint) return;
+
+    const p =
+        graphToCanvas(
+            startPoint.x,
+            startPoint.y
+        );
+
+
+    ctx.beginPath();
+
+    ctx.arc(
+        p.x,
+        p.y,
+        8,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fillStyle =
+        getComputedStyle(document.body)
+            .getPropertyValue("--green");
+
+    ctx.fill();
+
+
+    ctx.strokeStyle =
+        "#ffffff";
+
+    ctx.lineWidth = 2;
+
+    ctx.stroke();
+
+
+    ctx.fillStyle =
+        getComputedStyle(document.body)
+            .getPropertyValue("--green");
+
+    ctx.font =
+        "bold 13px Arial";
+
+    ctx.fillText(
+        "START",
+        p.x + 12,
+        p.y - 10
+    );
+}
+
+
+/* ============================================================
+   DRAW TARGET
+   ============================================================ */
+
+function drawTarget() {
+
+    if (!targetPoint) return;
+
+    const p =
+        graphToCanvas(
+            targetPoint.x,
+            targetPoint.y
+        );
+
+
+    /*
+       Outer ring.
+    */
+
+    ctx.beginPath();
+
+    ctx.arc(
+        p.x,
+        p.y,
+        13,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fillStyle =
+        getComputedStyle(document.body)
+            .getPropertyValue("--red");
+
+    ctx.fill();
+
+
+    ctx.strokeStyle =
+        "#ffaaaa";
+
+    ctx.lineWidth = 2;
+
+    ctx.stroke();
+
+
+    /*
+       Inner bullseye.
+    */
+
+    ctx.beginPath();
+
+    ctx.arc(
+        p.x,
+        p.y,
+        6,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fillStyle =
+        "#ffb0b0";
+
+    ctx.fill();
+
+
+    ctx.fillStyle =
+        getComputedStyle(document.body)
+            .getPropertyValue("--red");
+
+    ctx.font =
+        "bold 13px Arial";
+
+    ctx.fillText(
+        "TARGET",
+        p.x + 16,
+        p.y - 10
+    );
+}
+
+
+/* ============================================================
+   DRAW COMPLETED PATH
+   ============================================================ */
+
+function drawPath() {
+
+    if (drawnPath.length < 2) {
+        return;
+    }
+
+    ctx.beginPath();
+
+    const first =
+        graphToCanvas(
+            drawnPath[0].x,
+            drawnPath[0].y
+        );
+
+    ctx.moveTo(
+        first.x,
+        first.y
+    );
+
+
+    for (
+        let i = 1;
+        i < drawnPath.length;
+        i++
+    ) {
+
+        const p =
+            graphToCanvas(
+                drawnPath[i].x,
+                drawnPath[i].y
+            );
+
+        ctx.lineTo(
+            p.x,
+            p.y
+        );
+    }
+
+
+    ctx.strokeStyle =
+        getComputedStyle(document.body)
+            .getPropertyValue("--blue");
+
+    ctx.lineWidth = 3;
+
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    ctx.stroke();
+}
+
+
+/* ============================================================
+   COMPLETE DRAW
+   ============================================================ */
+
+function draw() {
+
+    drawGrid();
+
+    drawObstacles();
+
+    drawPath();
+
+    drawStartPoint();
+
+    drawTarget();
+}
+
+
+/* ============================================================
+   MATHEMATICAL EXPRESSION COMPILER
+   ============================================================ */
+
+function compileFunction(expression) {
+
+    let expr =
+        expression.trim();
+
+
+    if (!expr) {
+
+        throw new Error(
+            "Please enter a function."
+        );
+    }
+
+
+    /*
+       Convert symbols.
+    */
+
+    expr = expr
+        .replace(/π/g, "pi")
+        .replace(/√/g, "sqrt")
+        .replace(/×/g, "*")
+        .replace(/÷/g, "/")
+        .replace(/−/g, "-");
+
+
+    /*
+       Convert exponentiation.
+    */
+
+    expr =
+        expr.replace(/\^/g, "**");
+
+
+    /*
+       Constants.
+    */
+
+    expr =
+        expr.replace(
+            /\bpi\b/gi,
+            "Math.PI"
+        );
+
+    expr =
+        expr.replace(
+            /\be\b/g,
+            "Math.E"
+        );
+
+
+    /*
+       Mathematical functions.
+    */
+
+    const functions = {
+
+        sin: "Math.sin",
+        cos: "Math.cos",
+        tan: "Math.tan",
+
+        asin: "Math.asin",
+        acos: "Math.acos",
+        atan: "Math.atan",
+
+        sqrt: "Math.sqrt",
+        cbrt: "Math.cbrt",
+
+        abs: "Math.abs",
+
+        exp: "Math.exp",
+
+        ln: "Math.log",
+        log: "Math.log10",
+
+        floor: "Math.floor",
+        ceil: "Math.ceil",
+        round: "Math.round",
+
+        sign: "Math.sign",
+
+        max: "Math.max",
+        min: "Math.min"
+    };
+
+
+    for (const name in functions) {
+
+        const regex =
+            new RegExp(
+                "\\b" +
+                name +
+                "\\s*\\(",
+                "gi"
+            );
+
+        expr =
+            expr.replace(
+                regex,
+                functions[name] + "("
+            );
+    }
+
+
+    /*
+       Restrict the expression to mathematical
+       syntax.
+    */
+
+    const forbidden = [
+
+        ";",
+        "{",
+        "}",
+        "[",
+        "]",
+
+        "=",
+        "=>",
+
+        "function",
+        "return",
+
+        "document",
+        "window",
+        "globalThis",
+
+        "constructor",
+        "prototype",
+
+        "eval",
+        "alert",
+        "console"
+    ];
+
+
+    for (const word of forbidden) {
+
+        if (
+            expr
+                .toLowerCase()
+                .includes(
+                    word.toLowerCase()
+                )
+        ) {
+
+            throw new Error(
+                "Invalid mathematical expression."
+            );
+        }
+    }
+
+
+    /*
+       Valid characters.
+    */
+
+    if (
+        !/^[0-9xX+\-*/().,\sA-Za-z_]+$/
+            .test(expr)
+    ) {
+
+        throw new Error(
+            "Invalid characters in function."
+        );
+    }
+
+
+    let fn;
+
+    try {
+
+        fn =
+            new Function(
+                "x",
+                `"use strict"; return (${expr});`
+            );
+
+    } catch {
+
+        throw new Error(
+            "Could not understand that function."
+        );
+    }
+
+
+    /*
+       Return wrapper.
+    */
+
+    return function(x) {
+
+        const result =
+            fn(x);
+
+        return Number(result);
+    };
+}
+
+
+/* ============================================================
+   TRANSLATED FUNCTION
+   ============================================================ */
+
+/*
+   This is the key change.
+
+   If the player's function is:
+
+       f(x) = x
+
+   and the starting point is:
+
+       (-20, 7)
+
+   then:
+
+       f(-20) = -20
+
+   and the translated function becomes:
+
+       y = f(x) - f(-20) + 7
+
+       y = x + 27
+
+   Therefore the graph begins exactly at (-20, 7).
+*/
+
+function createTranslatedFunction(fn) {
+
+    let startingValue;
+
+    try {
+
+        startingValue =
+            fn(startPoint.x);
+
+    } catch {
+
+        throw new Error(
+            "The function is undefined at x = -20."
+        );
+    }
+
+
+    if (
+        !Number.isFinite(startingValue)
+    ) {
+
+        throw new Error(
+            "The function is undefined at the starting point."
+        );
+    }
+
+
+    return function(x) {
+
+        const value =
+            fn(x);
+
+        if (!Number.isFinite(value)) {
+            return NaN;
+        }
+
+        return (
+            value -
+            startingValue +
+            startPoint.y
+        );
+    };
+}
+
+
+/* ============================================================
+   SAMPLE FUNCTION
+   ============================================================ */
+
+function evaluateFunctionAt(x) {
+
+    if (!currentFunction) {
+        return NaN;
+    }
+
+    try {
+
+        return currentFunction(x);
+
+    } catch {
+
+        return NaN;
+    }
+}
+
+
+/* ============================================================
+   COLLISION WITH OBSTACLE
+   ============================================================ */
+
+function hitsObstacle(point) {
+
+    /*
+       The blue circles have radius 2.
+
+       We also give the drawn line a small effective
+       radius, making collisions feel natural.
+    */
+
+    const collisionRadius =
+        OBSTACLE_RADIUS + 0.15;
+
+
+    for (const obstacle of obstacles) {
+
+        if (
+            distance(point, obstacle)
+            <= collisionRadius
+        ) {
+
+            return true;
+        }
+    }
+
+
+    return false;
+}
+
+
+/* ============================================================
+   COLLISION WITH TARGET
+   ============================================================ */
+
+function hitsTarget(point) {
+
+    /*
+       The visible target is larger than the
+       actual mathematical point.
+
+       This gives the player some forgiveness.
+    */
+
+    const targetHitRadius =
+        2.0;
+
+
+    return (
+        distance(point, targetPoint)
+        <= targetHitRadius
+    );
+}
+
+
+/* ============================================================
+   CALCULATE FUNCTION PATH
+   ============================================================ */
+
+function calculatePath(fn) {
+
+    const path = [];
+
+    /*
+       Start exactly at the green point.
+    */
+
+    let previous = {
+        x: startPoint.x,
+        y: startPoint.y
+    };
+
+    path.push(previous);
+
+
+    /*
+       Very fine sampling.
+
+       This is important because obstacles must not
+       be skipped between two distant samples.
+    */
+
+    const dx = 0.01;
+
+
+    for (
+        let x = startPoint.x + dx;
+        x <= DRAW_X_MAX;
+        x += dx
+    ) {
+
+        const y =
+            fn(x);
+
+
+        /*
+           Discontinuity / undefined section.
+        */
+
+        if (!Number.isFinite(y)) {
+
+            break;
+        }
+
+
+        /*
+           If the curve leaves the visible vertical
+           graph area, stop it.
+
+           We don't want gigantic off-screen values
+           consuming arbitrary amounts of ink.
+        */
+
+        if (
+            y < Y_MIN - 2 ||
+            y > Y_MAX + 2
+        ) {
+
+            break;
+        }
+
+
+        const point = {
+            x,
+            y
+        };
+
+
+        /*
+           Check obstacle collision.
+        */
+
+        if (
+            hitsObstacle(point)
+        ) {
+
+            path.push(point);
+
+            return {
+                path,
+                reason: "obstacle",
+                collisionPoint: point
+            };
+        }
+
+
+        /*
+           Check target collision.
+        */
+
+        if (
+            hitsTarget(point)
+        ) {
+
+            path.push(point);
+
+            return {
+                path,
+                reason: "target",
+                collisionPoint: point
+            };
+        }
+
+
+        /*
+           Continue.
+        */
+
+        path.push(point);
+
+        previous = point;
+    }
+
+
+    return {
+        path,
+        reason: "end"
+    };
+}
+
+
+/* ============================================================
+   CALCULATE PARAMETRIC LENGTH
+   ============================================================ */
+
+function calculatePathLengths(path) {
+
+    const lengths = [0];
+
+    let total = 0;
+
+
+    for (
+        let i = 1;
+        i < path.length;
+        i++
+    ) {
+
+        const segmentLength =
+            distance(
+                path[i - 1],
+                path[i]
+            );
+
+        total += segmentLength;
+
+        lengths.push(total);
+    }
+
+
+    return {
+        lengths,
+        total
+    };
+}
+
+
+/* ============================================================
+   BEGIN DRAWING
+   ============================================================ */
+
+   function beginDrawing() {
+
+if (drawing) {
+    return;
+}
+
+if (challengeLocked) {
+    return;
+}
+
+/*
+   Don't allow another attempt at today's puzzle
+   after it has already been completed.
+*/
+
+if (
+    !isPracticePuzzle &&
+    dailyCompleted
+) {
+
+    showWinModal();
+
+    return;
+}
+
+
+    if (!input.value.trim()) {
+
+        statusBox.textContent =
+            "Enter a function first.";
+
+        return;
+    }
+
+
+    let baseFunction;
+
+    try {
+
+        baseFunction =
+            compileFunction(
+                input.value
+            );
+
+    } catch (error) {
+
+        statusBox.textContent =
+            error.message;
+
+        return;
+    }
+
+
+    /*
+       Translate it to the starting point.
+    */
+
+    try {
+
+        currentFunction =
+            createTranslatedFunction(
+                baseFunction
+            );
+
+    } catch (error) {
+
+        statusBox.textContent =
+            error.message;
+
+        return;
+    }
+
+
+    /*
+       Generate the path.
+    */
+
+    let result;
+
+    try {
+
+        result =
+            calculatePath(
+                currentFunction
+            );
+
+    } catch {
+
+        statusBox.textContent =
+            "Something went wrong while evaluating the function.";
+
+        return;
+    }
+
+
+    /*
+       Calculate actual parametric length.
+    */
+
+    const pathInfo =
+        calculatePathLengths(
+            result.path
+        );
+
+
+    /*
+       A function whose complete route is longer
+       than 100 cannot be drawn all the way.
+
+       We still allow the player to draw the first
+       100 units, because that is exactly what the
+       ink meter is intended to represent.
+    */
+
+    const completeLength =
+        pathInfo.total;
+
+
+    /*
+       Reset the animation.
+    */
+
+    drawnPath = [];
+
+    inkRemaining = MAX_INK;
+
+    updateInkDisplay();
+
+
+    /*
+       Count this as a function drawn as soon as
+       the player presses Enter.
+    */
+
+    functionsDrawn++;
+
+functionsDrawnDisplay.textContent =
+    functionsDrawn;
+
+savePuzzleStats();
+
+    drawing = true;
+
+    challengeSolved = false;
+
+
+    statusBox.textContent =
+        "Drawing...";
+
+
+    /*
+       Start the animation.
+    */
+
+    animatePath(
+        result,
+        pathInfo
+    );
+}
+
+
+/* ============================================================
+   ANIMATE PATH
+   ============================================================ */
+
+function animatePath(result, pathInfo) {
+
+    const path =
+        result.path;
+
+    const lengths =
+        pathInfo.lengths;
+
+    const totalLength =
+        pathInfo.total;
+
+
+    let distanceDrawn = 0;
+
+    let lastTime = performance.now();
+
+
+    function frame(now) {
+
+        if (!drawing) {
+            return;
+        }
+
+
+        const elapsed =
+            (now - lastTime) / 1000;
+
+        lastTime = now;
+
+
+        /*
+           Advance by a fixed graph-space speed.
+        */
+
+        distanceDrawn +=
+            DRAW_SPEED *
+            elapsed;
+
+
+        /*
+           Stop at the ink limit.
+        */
+
+        if (
+            distanceDrawn >= MAX_INK
+        ) {
+
+            distanceDrawn =
+                MAX_INK;
+        }
+
+
+        /*
+           Find the path index corresponding
+           to the current distance.
+        */
+
+        let index = 0;
+
+        while (
+            index < lengths.length - 1 &&
+            lengths[index + 1]
+                <= distanceDrawn
+        ) {
+
+            index++;
+        }
+
+
+        /*
+           Build the visible portion of the path.
+        */
+
+        drawnPath =
+            path.slice(
+                0,
+                index + 1
+            );
+
+
+        /*
+           Add an interpolated final point.
+        */
+
+        if (
+            index < path.length - 1 &&
+            lengths[index] < distanceDrawn
+        ) {
+
+            const a =
+                path[index];
+
+            const b =
+                path[index + 1];
+
+            const segmentLength =
+                lengths[index + 1] -
+                lengths[index];
+
+            const segmentDistance =
+                distanceDrawn -
+                lengths[index];
+
+            const t =
+                segmentLength > 0
+                    ? segmentDistance /
+                      segmentLength
+                    : 0;
+
+
+            drawnPath.push({
+
+                x:
+                    a.x +
+                    (b.x - a.x) * t,
+
+                y:
+                    a.y +
+                    (b.y - a.y) * t
+
+            });
+        }
+
+
+        /*
+           Update ink.
+        */
+
+        inkRemaining =
+            Math.max(
+                0,
+                MAX_INK -
+                distanceDrawn
+            );
+
+        updateInkDisplay();
+
+
+        /*
+           Redraw.
+        */
+
+        draw();
+
+
+        /*
+           Check whether the current visible endpoint
+           has hit an obstacle or target.
+        */
+
+        if (
+            drawnPath.length > 0
+        ) {
+
+            const currentPoint =
+                drawnPath[
+                    drawnPath.length - 1
+                ];
+
+
+            /*
+               Obstacle collision takes priority.
+            */
+
+            if (
+                hitsObstacle(currentPoint)
+            ) {
+
+                finishDrawing(
+                    "obstacle",
+                    currentPoint
+                );
+
+                return;
+            }
+
+
+            /*
+               Target collision.
+            */
+
+            if (
+                hitsTarget(currentPoint)
+            ) {
+
+                finishDrawing(
+                    "target",
+                    currentPoint
+                );
+
+                return;
+            }
+        }
+
+
+        /*
+           Ink exhausted.
+        */
+
+        if (
+            distanceDrawn >= MAX_INK
+        ) {
+
+            finishDrawing(
+                "ink",
+                drawnPath[
+                    drawnPath.length - 1
+                ]
+            );
+
+            return;
+        }
+
+
+        /*
+           End of calculated path.
+
+           This usually means the function became
+           undefined or left the graph.
+        */
+
+        if (
+            distanceDrawn >= totalLength
+        ) {
+
+            finishDrawing(
+                result.reason,
+                drawnPath[
+                    drawnPath.length - 1
+                ]
+            );
+
+            return;
+        }
+
+
+        animationId =
+            requestAnimationFrame(frame);
+    }
+
+
+    animationId =
+        requestAnimationFrame(frame);
+}
+
+
+/* ============================================================
+   FINISH DRAWING
+   ============================================================ */
+
+function finishDrawing(reason, point) {
+
+    drawing = false;
+
+
+    if (animationId !== null) {
+
+        cancelAnimationFrame(
+            animationId
+        );
+
+        animationId = null;
+    }
+
+
+    /*
+       Target was successfully hit.
+    */
+
+    if (
+    reason === "target"
+) {
+
+    challengeSolved = true;
+    challengeLocked = true;
+
+    targetsHit++;
+
+    scoreDisplay.textContent =
+        targetsHit;
+
+    savePuzzleStats();
+
+    statusBox.textContent =
+        "🎯 TARGET HIT! Excellent function!";
+
+    animateTargetSuccess();
+
+
+    /*
+       Practice puzzles simply show success.
+       Daily puzzles update the streak and show
+       the win modal.
+    */
+
+    if (isPracticePuzzle) {
+
+        setTimeout(() => {
+
+            statusBox.textContent =
+                "🎉 Practice complete! Your streak was not affected.";
+
+        }, 700);
+
+    } else {
+
+        completeDailyPuzzle();
+
+
+/*
+   Remember the function used to solve today's
+   puzzle so the completed graph can be restored
+   after a refresh.
+*/
+
+localStorage.setItem(
+    "functionHunterDailyFunction",
+    input.value
+);
+
+
+setTimeout(() => {
+
+    showWinModal();
+
+}, 700);
+    }
+
+    return;
+}
+
+    /*
+       Blue obstacle.
+    */
+
+    if (
+        reason === "obstacle"
+    ) {
+
+        statusBox.textContent =
+            "💥 You hit a blue obstacle! Try another function.";
+
+        animateObstacleHit(point);
+
+        return;
+    }
+
+
+    /*
+       Ink.
+    */
+
+    if (
+        reason === "ink"
+    ) {
+
+        statusBox.textContent =
+            "🖊️ Out of ink! Your function was too long.";
+
+        return;
+    }
+
+
+    /*
+       Function ended before target.
+    */
+
+    if (
+        reason === "end"
+    ) {
+
+        statusBox.textContent =
+            "The function ended before reaching the target.";
+
+        return;
+    }
+
+
+    /*
+       Fallback.
+    */
+
+    statusBox.textContent =
+        "The drawing stopped.";
+}
+
+
+/* ============================================================
+   STOP DRAWING
+   ============================================================ */
+
+function stopDrawing() {
+
+    drawing = false;
+
+
+    if (
+        animationId !== null
+    ) {
+
+        cancelAnimationFrame(
+            animationId
+        );
+
+        animationId = null;
+    }
+}
+
+
+/* ============================================================
+   TARGET SUCCESS ANIMATION
+   ============================================================ */
+
+function animateTargetSuccess() {
+
+    const target =
+        graphToCanvas(
+            targetPoint.x,
+            targetPoint.y
+        );
+
+
+    let frame = 0;
+
+
+    function pulse() {
+
+        if (
+            frame > 25
+        ) {
+
+            draw();
+
+            return;
+        }
+
+
+        draw();
+
+
+        ctx.beginPath();
+
+        ctx.arc(
+            target.x,
+            target.y,
+            14 + frame * 2,
+            0,
+            Math.PI * 2
+        );
+
+
+        ctx.strokeStyle =
+            `rgba(255, 220, 80, ${
+                1 - frame / 26
+            })`;
+
+        ctx.lineWidth = 3;
+
+        ctx.stroke();
+
+
+        frame++;
+
+        requestAnimationFrame(
+            pulse
+        );
+    }
+
+
+    pulse();
+}
+
+
+/* ============================================================
+   OBSTACLE HIT ANIMATION
+   ============================================================ */
+
+function animateObstacleHit(point) {
+
+    if (!point) return;
+
+
+    const p =
+        graphToCanvas(
+            point.x,
+            point.y
+        );
+
+
+    let frame = 0;
+
+
+    function pulse() {
+
+        if (
+            frame > 12
+        ) {
+
+            draw();
+
+            return;
+        }
+
+
+        draw();
+
+
+        ctx.beginPath();
+
+        ctx.arc(
+            p.x,
+            p.y,
+            5 + frame * 2,
+            0,
+            Math.PI * 2
+        );
+
+
+        ctx.strokeStyle =
+            `rgba(255, 80, 80, ${
+                1 - frame / 13
+            })`;
+
+        ctx.lineWidth = 3;
+
+        ctx.stroke();
+
+
+        frame++;
+
+        requestAnimationFrame(
+            pulse
+        );
+    }
+
+
+    pulse();
+}
+
+
+/* ============================================================
+   INK DISPLAY
+   ============================================================ */
+
+function updateInkDisplay() {
+
+    const percentage =
+        (inkRemaining / MAX_INK) * 100;
+
+
+    inkBar.style.width =
+        `${percentage}%`;
+
+
+    inkText.textContent =
+        inkRemaining.toFixed(1);
+
+
+    /*
+       Change appearance as ink becomes low.
+    */
+
+    if (
+        percentage <= 20
+    ) {
+
+        inkBar.style.opacity =
+            "0.55";
+
+    } else {
+
+        inkBar.style.opacity =
+            "1";
+    }
+}
+
+
+/* ============================================================
+   KEYBOARD INSERTION
+   ============================================================ */
+
+let history = [];
+
+
+function saveHistory() {
+
+    history.push(
+        input.value
+    );
+
+
+    if (
+        history.length > 50
+    ) {
+
+        history.shift();
+    }
+}
+
+
+function insertAtCursor(text) {
+
+    saveHistory();
+
+
+    const start =
+        input.selectionStart;
+
+    const end =
+        input.selectionEnd;
+
+
+    const oldValue =
+        input.value;
+
+
+    input.value =
+        oldValue.substring(
+            0,
+            start
+        ) +
+        text +
+        oldValue.substring(
+            end
+        );
+
+
+    const position =
+        start + text.length;
+
+
+    input.focus();
+
+    input.setSelectionRange(
+        position,
+        position
+    );
+}
+
+
+function backspaceAtCursor() {
+
+    saveHistory();
+
+
+    const start =
+        input.selectionStart;
+
+    const end =
+        input.selectionEnd;
+
+
+    if (
+        start !== end
+    ) {
+
+        input.value =
+            input.value.substring(
+                0,
+                start
+            ) +
+            input.value.substring(
+                end
+            );
+
+
+        input.focus();
+
+        input.setSelectionRange(
+            start,
+            start
+        );
+
+
+        return;
+    }
+
+
+    if (
+        start > 0
+    ) {
+
+        input.value =
+            input.value.substring(
+                0,
+                start - 1
+            ) +
+            input.value.substring(
+                start
+            );
+
+
+        input.focus();
+
+        input.setSelectionRange(
+            start - 1,
+            start - 1
+        );
+    }
+}
+
+
+function clearInput() {
+
+    saveHistory();
+
+    input.value = "";
+
+    input.focus();
+}
+
+
+function undo() {
+
+    if (
+        history.length === 0
+    ) {
+        return;
+    }
+
+
+    input.value =
+        history.pop();
+
+    input.focus();
+}
+
+
+/* ============================================================
+   KEYBOARD BUTTON EVENTS
+   ============================================================ */
+
+document
+    .querySelectorAll(".key")
+    .forEach(button => {
+
+        button.addEventListener(
+            "click",
+            () => {
+
+                const value =
+                    button.dataset.value;
+
+                const action =
+                    button.dataset.action;
+
+
+                if (
+                    action === "backspace"
+                ) {
+
+                    backspaceAtCursor();
+
+                    return;
+                }
+
+
+                if (
+                    action === "clear"
+                ) {
+
+                    clearInput();
+
+                    return;
+                }
+
+
+                if (
+                    action === "enter"
+                ) {
+
+                    beginDrawing();
+
+                    return;
+                }
+
+
+                if (value) {
+
+                    insertAtCursor(
+                        value
+                    );
+                }
+            }
+        );
+    });
+
+
+/* ============================================================
+   ENTER BUTTON
+   ============================================================ */
+
+enterButton.addEventListener(
+    "click",
+    beginDrawing
+);
+
+
+/* ============================================================
+   PHYSICAL ENTER KEY
+   ============================================================ */
+
+input.addEventListener(
+    "keydown",
+    event => {
+
+        if (
+            event.key === "Enter"
+        ) {
+
+            event.preventDefault();
+
+            beginDrawing();
+        }
+    }
+);
+
+
+/* ============================================================
+   CLEAR
+   ============================================================ */
+
+clearButton.addEventListener(
+    "click",
+    () => {
+
+        stopDrawing();
+
+        drawnPath = [];
+
+        inkRemaining =
+            MAX_INK;
+
+        updateInkDisplay();
+
+        draw();
+
+        statusBox.textContent =
+            "Drawing cleared.";
+    }
+);
+
+helpButton.addEventListener(
+    "click",
+    () => {
+
+        helpModal.classList.add(
+            "visible"
+        );
+
+    }
+);
+
+closeHelpButton.addEventListener(
+    "click",
+    () => {
+
+        helpModal.classList.remove(
+            "visible"
+        );
+
+    }
+);
+
+helpModal.addEventListener(
+    "click",
+    (event) => {
+
+        if (
+            event.target === helpModal
+        ) {
+
+            helpModal.classList.remove(
+                "visible"
+            );
+
+        }
+
+    }
+);
+
+/* ============================================================
+   UNDO
+   ============================================================ */
+
+undoButton.addEventListener(
+    "click",
+    undo
+);
+
+
+/* ============================================================
+   NEW CHALLENGE
+   ============================================================ */
+
+newButton.addEventListener(
+    "click",
+    () => createChallenge(true)
+);
+
+/* ============================================================
+   THEME SWITCH
+   ============================================================ */
+
+let lightMode =
+    localStorage.getItem(
+        "functionHunterLightMode"
+    ) === "true";
+
+
+function updateTheme() {
+
+    if (lightMode) {
+
+        document.body.classList.add(
+            "light"
+        );
+
+        themeLabel.textContent =
+            "Light mode";
+
+    } else {
+
+        document.body.classList.remove(
+            "light"
+        );
+
+        themeLabel.textContent =
+            "Dark mode";
+    }
+
+
+    draw();
+}
+
+
+themeToggle.addEventListener(
+    "click",
+    () => {
+
+        lightMode =
+            !lightMode;
+
+        localStorage.setItem(
+            "functionHunterLightMode",
+            lightMode
+        );
+
+        updateTheme();
+    }
+);
+
+/* ============================================================
+   WIN MODAL
+   ============================================================ */
+
+   const winModal =
+    document.getElementById("winModal");
+
+const winFunctionsDrawn =
+    document.getElementById("winFunctionsDrawn");
+
+const winStreak =
+    document.getElementById("winStreak");
+
+const viewGraphButton =
+    document.getElementById("viewGraphButton");
+
+const practiceButton =
+    document.getElementById("practiceButton");
+
+const shareButton =
+    document.getElementById("shareButton");
+
+const shareMessage =
+    document.getElementById("shareMessage");
+
+
+/* ============================================================
+   SHOW WIN MODAL
+   ============================================================ */
+
+function showWinModal() {
+
+    winFunctionsDrawn.textContent =
+        functionsDrawn;
+
+    winStreak.textContent =
+        currentStreak +
+        (
+            currentStreak === 1
+                ? " day"
+                : " days"
+        );
+
+    shareMessage.textContent =
+        "";
+
+    winModal.classList.add(
+        "visible"
+    );
+}
+
+
+/* ============================================================
+   HIDE WIN MODAL
+   ============================================================ */
+
+function hideWinModal() {
+
+    winModal.classList.remove(
+        "visible"
+    );
+}
+
+
+/* ============================================================
+   VIEW GRAPH
+   ============================================================ */
+
+viewGraphButton.addEventListener(
+    "click",
+    () => {
+
+        hideWinModal();
+    }
+);
+
+
+/* ============================================================
+   PRACTICE PUZZLE
+   ============================================================ */
+
+practiceButton.addEventListener(
+    "click",
+    () => {
+
+        hideWinModal();
+
+        createChallenge(true);
+
+        statusBox.textContent =
+            "Practice puzzle, this does not affect your streak.";
+    }
+);
+
+
+/* ============================================================
+   SHARE RESULTS
+   ============================================================ */
+
+shareButton.addEventListener(
+    "click",
+    async () => {
+
+        /*
+           Simple text representation of the result.
+
+           We deliberately don't reveal the puzzle
+           solution or graph.
+        */
+
+        const resultText =
+`Graphle #${dailyPuzzleNumber}
+${dailyDate}
+
+🎯 Daily puzzle complete!
+📈 Functions Drawn: ${functionsDrawn}
+🔥 Streak: ${currentStreak} ${currentStreak === 1 ? "day" : "days"}
+
+Want to try it out yourself? Play at:
+procyon-lotor.github.io/graphle`;
+
+
+        try {
+
+            await navigator.clipboard.writeText(
+                resultText
+            );
+
+            shareMessage.textContent =
+                "✓ Results copied to clipboard!";
+
+        } catch {
+
+            /*
+               Fallback for browsers that don't permit
+               navigator.clipboard.
+            */
+
+            const temporary =
+                document.createElement("textarea");
+
+            temporary.value =
+                resultText;
+
+            document.body.appendChild(
+                temporary
+            );
+
+            temporary.select();
+
+            try {
+
+                document.execCommand(
+                    "copy"
+                );
+
+                shareMessage.textContent =
+                    "✓ Results copied to clipboard!";
+
+            } catch {
+
+                shareMessage.textContent =
+                    "Unable to copy results.";
+
+            }
+
+            document.body.removeChild(
+                temporary
+            );
+        }
+    }
+);
+
+/* ============================================================
+   MIDNIGHT DAILY RESET
+   ============================================================ */
+
+function getNextDayString(dateString) {
+
+    const parts =
+        dateString.split("-").map(Number);
+
+    const date =
+        new Date(
+            parts[0],
+            parts[1] - 1,
+            parts[2] + 1
+        );
+
+    return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0")
+    ].join("-");
+}
+
+
+function checkForNewDay() {
+
+const today =
+    getTodayString();
+
+
+if (
+    today !== dailyDate ||
+    (TEST_DAILY_RESET && !testDailyResetTriggered)
+) {
+
+    if (TEST_DAILY_RESET) {
+        testDailyResetTriggered = true;
+    }
+
+    if (!TEST_DAILY_RESET) {
+
+        dailyDate = today;
+
+        dailyPuzzleNumber++;
+
+    } else {
+
+        dailyDate = getNextDayString(today);
+
+        dailyPuzzleNumber++;
+    }
+
+    localStorage.setItem(
+        "functionHunterDailyPuzzleNumber",
+        String(dailyPuzzleNumber)
+    );
+
+
+    /*
+       Reset today's progress.
+    */
+
+    dailyCompleted = false;
+
+
+
+    /*
+       Remove the previous day's saved function.
+    */
+
+    localStorage.removeItem(
+        "functionHunterDailyFunction"
+    );
+
+
+    /*
+       Save the new date.
+    */
+
+    localStorage.setItem(
+        "functionHunterDailyDate",
+        dailyDate
+    );
+
+    localStorage.setItem(
+        "functionHunterDailyCompleted",
+        "false"
+    );
+
+
+    /*
+       Generate today's puzzle.
+    */
+
+    createChallenge(false);
+
+
+    statusBox.textContent =
+        "🌅 A new daily puzzle has arrived!";
+}
+}
+
+
+/*
+Check every 30 seconds.
+
+This catches midnight even if the page stays open.
+*/
+
+setInterval(
+checkForNewDay,
+30000
+);
+
+/* ============================================================
+   INITIALIZE
+   ============================================================ */
+
+   updateTheme();
+
+loadDailyProgress();
+
+if (TEST_DAILY_RESET) {
+
+    checkForNewDay();
+
+} else {
+
+    createChallenge(false, false);
+}
+
+loadPuzzleStats();
+
+
+/*
+   If today's puzzle was already completed, don't
+   immediately show the modal on every page refresh.
+
+   The player can see the completed graph instead.
+*/
+
+if (dailyCompleted) {
+
+challengeLocked = true;
+
+statusBox.textContent =
+    "🎯 Today's puzzle is complete!";
+
+/*
+   Reconstruct the completed daily puzzle's graph.
+*/
+
+const savedInput =
+    localStorage.getItem(
+        "functionHunterDailyFunction"
+    );
+
+if (savedInput) {
+
+    input.value =
+        savedInput;
+
+    try {
+
+        const baseFunction =
+            compileFunction(
+                savedInput
+            );
+
+        currentFunction =
+            createTranslatedFunction(
+                baseFunction
+            );
+
+        const result =
+            calculatePath(
+                currentFunction
+            );
+
+        drawnPath =
+            result.path;
+
+    } catch {
+
+        drawnPath = [];
+    }
+
+    draw();
+    showWinModal();
+}
+}
+
+</script>
+
+</body>
+</html>
