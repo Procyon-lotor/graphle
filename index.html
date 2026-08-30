@@ -1614,6 +1614,47 @@ const day =
 return `${year}-${month}-${day}`;
 }
 
+/* ============================================================
+   UNIVERSAL DAILY PUZZLE NUMBER
+   ============================================================ */
+
+/*
+   August 29, 2026 = Graphle #1.
+
+   UTC is used so every player in the world receives
+   the same puzzle on the same calendar date.
+*/
+
+function getUniversalPuzzleNumber() {
+
+const startDate =
+    Date.UTC(
+        2026,
+        7,   // August
+        29
+    );
+
+const now =
+    new Date();
+
+const todayUTC =
+    Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate()
+    );
+
+const daysSinceStart =
+    Math.floor(
+        (
+            todayUTC -
+            startDate
+        ) /
+        (1000 * 60 * 60 * 24)
+    );
+
+return daysSinceStart + 1;
+}
 
 /* ============================================================
 DAILY PUZZLE SEED
@@ -1765,6 +1806,9 @@ createChallenge(false, true);
 
    function loadDailyProgress() {
 
+    dailyPuzzleNumber =
+    getUniversalPuzzleNumber();
+
 const savedDate =
     localStorage.getItem(
         "functionHunterDailyDate"
@@ -1798,8 +1842,6 @@ if (!savedDate) {
        A new calendar day has arrived while the page was closed.
        Advance to the next numbered puzzle.
     */
-
-    dailyPuzzleNumber++;
 
     dailyCompleted = false;
 
@@ -4630,7 +4672,8 @@ if (
 
         dailyDate = today;
 
-        dailyPuzzleNumber++;
+        dailyPuzzleNumber =
+        getUniversalPuzzleNumber();
 
     } else {
 
