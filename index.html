@@ -1599,16 +1599,16 @@ function getTodayString() {
 const now = new Date();
 
 const year =
-    now.getFullYear();
+    now.getUTCFullYear();
 
 const month =
     String(
-        now.getMonth() + 1
+        now.getUTCMonth() + 1
     ).padStart(2, "0");
 
 const day =
     String(
-        now.getDate()
+        now.getUTCDate()
     ).padStart(2, "0");
 
 return `${year}-${month}-${day}`;
@@ -1993,23 +1993,21 @@ dailyCompleted = true;
 const yesterday =
     new Date();
 
-yesterday.setDate(
-    yesterday.getDate() - 1
+yesterday.setUTCDate(
+    yesterday.getUTCDate() - 1
 );
-
 
 const yesterdayString =
     yesterday
-        .getFullYear() +
+        .getUTCFullYear() +
     "-" +
     String(
-        yesterday.getMonth() + 1
+        yesterday.getUTCMonth() + 1
     ).padStart(2, "0") +
     "-" +
     String(
-        yesterday.getDate()
+        yesterday.getUTCDate()
     ).padStart(2, "0");
-
 
 const previousDate =
     localStorage.getItem(
@@ -4633,25 +4631,30 @@ procyon-lotor.github.io/graphle`;
    MIDNIGHT DAILY RESET
    ============================================================ */
 
-function getNextDayString(dateString) {
+   function getNextDayString(dateString) {
 
-    const parts =
-        dateString.split("-").map(Number);
+const parts =
+    dateString.split("-").map(Number);
 
-    const date =
-        new Date(
+const date =
+    new Date(
+        Date.UTC(
             parts[0],
             parts[1] - 1,
             parts[2] + 1
-        );
+        )
+    );
 
-    return [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, "0"),
-        String(date.getDate()).padStart(2, "0")
-    ].join("-");
+return [
+    date.getUTCFullYear(),
+    String(
+        date.getUTCMonth() + 1
+    ).padStart(2, "0"),
+    String(
+        date.getUTCDate()
+    ).padStart(2, "0")
+].join("-");
 }
-
 
 function checkForNewDay() {
 
